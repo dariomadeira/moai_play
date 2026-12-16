@@ -1,0 +1,9 @@
+.gradle/
+build/
+**/build/
+dist/
+.idea/
+*.iml
+local.properties
+native/obj/
+native/libs/
