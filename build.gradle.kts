@@ -4,5 +4,5 @@ plugins {
 
 allprojects {
     group = "com.infomak.moai.play"
-    version = "0.1.0"
+    version = "0.1.1"
 }

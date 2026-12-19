@@ -10,6 +10,8 @@ val androidCompileSdk: String by project
 val androidBuildTools: String by project
 val androidJar = file("$androidSdkDir/platforms/android-$androidCompileSdk/android.jar")
 val ndkDir = file("$androidSdkDir/ndk/28.2.13676358")
+// En Windows el NDK sólo trae `ndk-build.cmd`; CreateProcess no autocompleta `.cmd`.
+val ndkBuildExe = if (System.getProperty("os.name").lowercase().contains("win")) "ndk-build.cmd" else "ndk-build"
 val abis = listOf("armeabi-v7a", "arm64-v8a", "x86_64")
 
 java {
@@ -53,7 +55,7 @@ tasks.register("packagePlugin") {
         val work = layout.buildDirectory.dir("package-work").get().asFile.apply { deleteRecursively(); mkdirs() }
 
         val native = rootProject.file("native")
-        run(native, listOf("$ndkDir/ndk-build", "-j8", "NDK_PROJECT_PATH=$native", "APP_ABI=${abis.joinToString(" ")}"))
+        run(native, listOf("$ndkDir/$ndkBuildExe", "-j8", "NDK_PROJECT_PATH=$native", "APP_ABI=${abis.joinToString(" ")}"))
         val libs = abis.associateWith { abi ->
             file("$native/libs/$abi/libmoonlight-core.so").copyTo(File(dist, "libmoonlight-core-$abi.so"))
         }

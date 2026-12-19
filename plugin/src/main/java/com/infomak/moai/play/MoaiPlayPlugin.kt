@@ -42,6 +42,10 @@ class MoaiPlayPlugin : IPcPlayPlugin {
     @Volatile
     private var session: Session? = null
 
+    /** El `NvHTTP` del [pair] en curso, para poder abortarlo desde [cancelPair]. */
+    @Volatile
+    private var pairingHttp: NvHTTP? = null
+
     @Volatile
     private var statsEnabled = false
 
@@ -91,15 +95,25 @@ class MoaiPlayPlugin : IPcPlayPlugin {
 
     override fun pair(address: String, port: Int, pin: String): String {
         val http = NvHTTP(ComputerDetails.AddressTuple(address, port), 0, CLIENT_ID, null, crypto)
-        val info = http.getServerInfo(true)
-        val manager = http.pairingManager
-        val state = manager.pair(info, pin, null)
-        if (state == PairState.PAIRED) {
-            val uuid = http.getComputerDetails(info).uuid
-            val cert = Base64.encodeToString(manager.pairedCert.encoded, Base64.NO_WRAP)
-            check(prefs.edit().putString(certKey(uuid), cert).commit()) { "No se pudo guardar el emparejado" }
+        pairingHttp = http
+        try {
+            val info = http.getServerInfo(true)
+            val manager = http.pairingManager
+            val state = manager.pair(info, pin, null)
+            if (state == PairState.PAIRED) {
+                val uuid = http.getComputerDetails(info).uuid
+                val cert = Base64.encodeToString(manager.pairedCert.encoded, Base64.NO_WRAP)
+                check(prefs.edit().putString(certKey(uuid), cert).commit()) { "No se pudo guardar el emparejado" }
+            }
+            return JSONObject().put("state", state.name).toString()
+        } finally {
+            pairingHttp = null
         }
-        return JSONObject().put("state", state.name).toString()
+    }
+
+    /** Aborta el [pair] en curso; si no hay ninguno, no hace nada. */
+    override fun cancelPair() {
+        pairingHttp?.abortPairing()
     }
 
     override fun apps(address: String, port: Int): String {
@@ -320,7 +334,7 @@ class MoaiPlayPlugin : IPcPlayPlugin {
 
     private companion object {
         const val TAG = "MoaiPlay"
-        const val VERSION = "0.1.0"
+        const val VERSION = "0.1.1"
 
         /** El mismo en todos los clientes Moonlight: la identidad real es el certificado. */
         const val CLIENT_ID = "0123456789ABCDEF"

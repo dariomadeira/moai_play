@@ -809,6 +809,15 @@ public class NvHTTP {
     public void unpair() throws IOException {
         openHttpConnectionToString(httpClientLongConnectTimeout, baseUrlHttp, "unpair");
     }
+
+    // La primera llamada de pair() no tiene read timeout: espera a que el
+    // usuario escriba el PIN en la PC. Cancelar las llamadas en curso desbloquea
+    // ese execute() con una IOException para que pair() termine enseguida. Los
+    // tres clientes comparten el mismo Dispatcher (newBuilder lo reusa) y es
+    // propio de esta instancia de NvHTTP, así que no afecta a otras conexiones.
+    public void abortPairing() {
+        httpClientLongConnectTimeout.dispatcher().cancelAll();
+    }
     
     public InputStream getBoxArt(NvApp app) throws IOException {
         ResponseBody resp = openHttpConnection(httpClientLongConnectTimeout, getHttpsUrl(true), "appasset", "appid=" + app.getAppId() + "&AssetType=2&AssetIdx=0", null);

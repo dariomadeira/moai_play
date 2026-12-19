@@ -29,6 +29,13 @@ interface IPcPlayPlugin {
     /** Espera a que se escriba [pin] en la PC. `{"state":"PAIRED|PIN_WRONG|FAILED|ALREADY_IN_PROGRESS"}`. */
     fun pair(address: String, port: Int, pin: String): String
 
+    /**
+     * Aborta el [pair] en curso para que no quede bloqueado esperando el PIN
+     * cuando el usuario cancela en el TV. Cuerpo por defecto para no romper un
+     * plugin que todavía no lo implemente; no hace nada si no hay nada en curso.
+     */
+    fun cancelPair() {}
+
     /** `{"apps":[{"id","uuid","name"}]}`. */
     fun apps(address: String, port: Int): String
 
